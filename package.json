@@ -1,10 +1,10 @@
 {
-  "name": "healthsphere",
+  "name": "healthsphere-root",
   "private": true,
   "version": "1.0.0",
   "description": "HealthSphere dashboard monorepo (client + server).",
   "license": "ISC",
-  "type": "commonjs",
+  "type": "module",
   "scripts": {
     "dev": "concurrently \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
     "dev:server": "npm --prefix server run dev",
@@ -12,7 +12,16 @@
     "test": "npm --prefix server test"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.103.3",
     "concurrently": "^9.2.1",
-    "dotenv": "^17.4.2"
+    "cors": "^2.8.5",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "zod": "^4.1.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14",
+    "supertest": "^7.1.4",
+    "vitest": "^3.2.4"
   }
 }

@@ -1,0 +1,18 @@
+{
+  "name": "healthsphere",
+  "private": true,
+  "version": "1.0.0",
+  "description": "HealthSphere dashboard monorepo (client + server).",
+  "license": "ISC",
+  "type": "commonjs",
+  "scripts": {
+    "dev": "concurrently \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "test": "npm --prefix server test"
+  },
+  "dependencies": {
+    "concurrently": "^9.2.1",
+    "dotenv": "^17.4.2"
+  }
+}

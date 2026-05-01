@@ -159,6 +159,33 @@ apiRouter.post('/checkins', async (req, res) => {
   return res.json({ saved: data });
 });
 
+
+apiRouter.get('/logs/trend', async (req, res) => {
+  const schema = z.object({
+    start: z.string().min(10),
+    end: z.string().min(10),
+  });
+  
+  const parsed = schema.safeParse(req.query);
+  if (!parsed.success) return res.status(400).json({ message: 'Invalid query', issues: parsed.error.issues });
+
+  const supabase = getSupabase();
+  
+  // Query Supabase for workouts within the start and end dates
+  const { data, error } = await supabase
+    .from('workout_logs')
+    .select('date')
+    .gte('date', parsed.data.start)
+    .lte('date', parsed.data.end);
+
+  if (error) return res.status(500).json({ message: 'Database error', error });
+
+  // Deduplicate dates so we just have a flat array of 'active' days
+  const activeDates = [...new Set(data.map(log => log.date))];
+
+  return res.json({ dates: activeDates });
+});
+
 apiRouter.get('/recommendations/today', async (req, res) => {
   const schema = z.object({
     city: z.string().min(2).max(80).default('College Park'),

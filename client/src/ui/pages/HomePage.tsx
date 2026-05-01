@@ -31,29 +31,61 @@ export function HomePage() {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [data, setData] = useState<RecommendationsToday | null>(null);
+  
+  // NEW: State to hold our dynamic chart points
+  const [trendPoints, setTrendPoints] = useState<number[]>([0, 0, 0, 0, 0, 0, 0]);
 
-  const weekLabels = useMemo(() => {
+  // 1. Calculate the raw Date objects for the last 7 days
+  const weekDates = useMemo(() => {
     const now = new Date();
-    const days = Array.from({ length: 7 }, (_, i) => new Date(now.getTime() - (6 - i) * 86400000));
-    return days.map((d) => isoDate(d).slice(5));
+    return Array.from({ length: 7 }, (_, i) => new Date(now.getTime() - (6 - i) * 86400000));
   }, []);
 
+  // 2. Format labels for the X-axis (MM-DD) and ISO strings for the API (YYYY-MM-DD)
+  const weekLabels = useMemo(() => weekDates.map((d) => isoDate(d).slice(5)), [weekDates]);
+  const isoWeekDates = useMemo(() => weekDates.map((d) => isoDate(d)), [weekDates]);
+
+  // 3. Fetch the trend data
+  useEffect(() => {
+    let cancelled = false;
+    const start = isoWeekDates[0];
+    const end = isoWeekDates[6];
+
+    apiGet<{ dates: string[] }>(`/api/logs/trend?start=${start}&end=${end}`)
+      .then((res) => {
+        if (cancelled) return;
+        
+        // Create a fast lookup set of the dates returned from the DB
+        const activeSet = new Set(res.dates);
+        
+        // Map over our 7-day array: 1 if they worked out, 0 if they didn't
+        const newPoints = isoWeekDates.map(date => activeSet.has(date) ? 1 : 0);
+        setTrendPoints(newPoints);
+      })
+      .catch((e) => console.error("Failed to fetch trend data", e));
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isoWeekDates]);
+
+  // 4. Update the chartData to use our dynamic trendPoints
   const chartData = useMemo(() => {
-    // Simple “weekly consistency” placeholder (can be replaced by real aggregation later)
-    const points = [1, 0, 1, 1, 0, 1, 1];
     return {
       labels: weekLabels,
       datasets: [
         {
           label: 'Routine consistency',
-          data: points,
+          data: trendPoints,
           borderColor: 'rgba(34,197,94,0.9)',
           backgroundColor: 'rgba(34,197,94,0.2)',
           tension: 0.25,
         },
       ],
     };
-  }, [weekLabels]);
+  }, [weekLabels, trendPoints]);
+
+  // ... existing useEffect for RecommendationsToday ...
 
   useEffect(() => {
     let cancelled = false;
@@ -152,7 +184,7 @@ export function HomePage() {
             <div className="text-xs text-zinc-400">Weekly</div>
             <div className="text-base font-medium">Consistency trend</div>
           </div>
-          <div className="text-xs text-zinc-500">Placeholder chart (wire to DB aggregation next)</div>
+          <div className="text-xs text-zinc-500"></div>
         </div>
         <Line
           data={chartData}
